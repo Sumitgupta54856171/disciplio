@@ -1,0 +1,799 @@
+// Honora: exactly 28 application models/tables.
+// The reviewed initial migration adds PostgreSQL extensions, CHECK constraints,
+// partial indexes and cross-row protections that Prisma's schema cannot express.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum LinkVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum Theme {
+  LIGHT
+  DARK
+}
+
+enum TaskSource {
+  PLATFORM
+  AI
+  PERSONAL
+}
+
+enum TaskStatus {
+  OFFERED
+  ACCEPTED
+  COMPLETED
+  FAILED
+  MISSED
+  CANCELLED
+}
+
+enum TaskDifficulty {
+  GENTLE
+  STEADY
+  DEEP
+}
+
+enum TaskLogEvent {
+  OFFER_CREATED
+  ACCEPTED
+  DECLINED
+  OUTCOME_COMPLETED
+  OUTCOME_FAILED
+  MARKED_MISSED
+  CANCELLED
+  STATUS_CORRECTED
+}
+
+enum HonestyReason {
+  MISSION_COMPLETED
+  MISSION_FAILED
+  MISSION_MISSED
+  CONFIRMED_FRAUD
+  ADMIN_ADJUSTMENT
+  REVERSAL
+}
+
+enum BadgeKind {
+  WEEKLY_PLACEMENT
+  ACHIEVEMENT
+}
+
+enum FocusMode {
+  POMODORO
+  DEEP
+  CUSTOM
+}
+
+enum FocusStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum FocusVerification {
+  SELF_REPORTED
+  REVIEWED
+}
+
+enum PostVisibility {
+  PUBLIC
+  FOLLOWERS
+}
+
+enum ContentStatus {
+  PUBLISHED
+  HIDDEN
+  DELETED
+}
+
+enum ChallengeStatus {
+  DRAFT
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+enum ChallengeMemberStatus {
+  JOINED
+  COMPLETED
+  LEFT
+}
+
+enum NotificationType {
+  DEADLINE
+  REMINDER
+  OUTCOME
+  STREAK
+  WEEKLY_ROLLOVER
+  RANK_FINALIZED
+  BADGE_AWARD
+  CHALLENGE
+  REVIEW
+  BILLING
+  SYSTEM
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum SubscriptionStatus {
+  INCOMPLETE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+}
+
+enum PaymentType {
+  PENALTY
+  SUBSCRIPTION
+  REFUND
+}
+
+enum PaymentStatus {
+  PENDING_REVIEW
+  REQUIRES_ACTION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum AiReportKind {
+  WEEK
+  MONTH
+}
+
+enum AiReportStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+/// CITEXT requires the PostgreSQL citext extension in the initial migration.
+model User {
+  id              String           @id @default(uuid()) @db.Uuid
+  email           String           @unique @db.Citext
+  passwordHash    String?          @map("password_hash")
+  provider        String           @default("EMAIL")
+  providerSubject String?          @map("provider_subject")
+  role            UserRole         @default(USER)
+  status          UserStatus       @default(ACTIVE)
+  verifiedAt      DateTime?        @map("verified_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile             UserProfile?
+  socialLinks         UserSocialLink[]
+  settings            UserSettings?
+  tasks               Task[]
+  taskActivity        TaskLog[]          @relation("TaskLogActor")
+  honestyEvents       HonestyLog[]       @relation("HonestyOwner")
+  honestyActions      HonestyLog[]       @relation("HonestyActor")
+  streak              Streak?
+  weeklyRows          WeeklyLeaderboard[]
+  hallOfFameRows      YearlyHallOfFame[]
+  earnedBadges        UserBadge[]
+  xpEvents            XpLog[]
+  focusSessions       FocusSession[]
+  posts               Post[]
+  comments            Comment[]
+  likes               Like[]
+  following           Follower[]         @relation("FollowerSource")
+  followers           Follower[]         @relation("FollowerTarget")
+  createdChallenges   Challenge[]        @relation("ChallengeCreator")
+  challengeMembership ChallengeMember[]
+  notifications       Notification[]
+  subscriptions       Subscription[]
+  payments            Payment[]
+  aiReports           AiReport[]
+  reportsFiled        Report[]           @relation("ReportReporter")
+  reportsTargeted     Report[]           @relation("ReportTargetUser")
+  reportsReviewed     Report[]           @relation("ReportReviewer")
+  adminActions        AdminLog[]
+  settingsUpdated     AppSetting[]
+
+  @@unique([provider, providerSubject])
+  @@map("users")
+}
+
+/// Cached scores reconcile to append-only logs; they never replace the ledgers.
+model UserProfile {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @unique @map("user_id") @db.Uuid
+  username         String   @unique @db.Citext
+  name             String
+  avatarKey        String?  @map("avatar_key")
+  bio              String?
+  country          String?  @db.Char(2)
+  timezone         String
+  honestyScore     Int      @default(1000) @map("honesty_score")
+  disciplineScore  Int      @default(0) @map("discipline_score")
+  consistencyScore Decimal? @map("consistency_score") @db.Decimal(5, 2)
+  xp               BigInt   @default(0)
+  level            Int      @default(1)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserSocialLink {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  platform  String
+  username  String?
+  /// Application validation must require an HTTPS URL.
+  profileUrl String        @map("profile_url")
+  visibility LinkVisibility @default(PRIVATE)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platform])
+  @@index([userId])
+  @@map("user_social_links")
+}
+
+/// Versioned consent is audited separately. No card number or card data belongs here.
+model UserSettings {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @map("user_id") @db.Uuid
+  theme              Theme    @default(LIGHT)
+  language           String   @default("en")
+  timezone           String   @default("UTC")
+  notificationPrefs  Json     @default("{}") @map("notification_prefs")
+  privacyPrefs       Json     @default("{}") @map("privacy_prefs")
+  financialConsent   Boolean  @default(false) @map("financial_consent")
+  penaltyConsentAt   DateTime? @map("penalty_consent_at") @db.Timestamptz(6)
+  consentVersion     String?   @map("consent_version")
+  consentRevokedAt   DateTime? @map("consent_revoked_at") @db.Timestamptz(6)
+  stripeCustomerId   String?   @unique @map("stripe_customer_id")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+model TaskCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tasks Task[]
+
+  @@map("task_categories")
+}
+
+/// CHECK: ranking_slot IS NULL OR ranking_slot BETWEEN 1 AND 5.
+/// CHECK: ranked rows require source PLATFORM/AI and planned_minutes > 60.
+model Task {
+  id                String         @id @default(uuid()) @db.Uuid
+  userId            String         @map("user_id") @db.Uuid
+  categoryId        String         @map("category_id") @db.Uuid
+  title             String
+  description       String?
+  expectedOutcome   String?        @map("expected_outcome")
+  checklist         Json           @default("[]")
+  source            TaskSource
+  status            TaskStatus     @default(OFFERED)
+  difficulty        TaskDifficulty @default(STEADY)
+  plannedMinutes    Int            @map("planned_minutes")
+  dueAt             DateTime       @map("due_at") @db.Timestamptz(6)
+  acceptedAt        DateTime?      @map("accepted_at") @db.Timestamptz(6)
+  finishedAt        DateTime?      @map("finished_at") @db.Timestamptz(6)
+  reflection        String?
+  rankingEligible   Boolean        @default(false) @map("ranking_eligible")
+  localDate         DateTime?      @map("local_date") @db.Date
+  timezoneSnapshot  String?        @map("timezone_snapshot")
+  weekStart         DateTime?      @map("week_start") @db.Date
+  rankingSlot       Int?           @map("ranking_slot") @db.SmallInt
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category      TaskCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  logs          TaskLog[]
+  focusSessions FocusSession[]
+  reports       Report[]
+
+  @@unique([userId, localDate, rankingSlot])
+  @@index([userId, status, dueAt])
+  @@index([categoryId])
+  @@index([userId, localDate])
+  @@map("tasks")
+}
+
+/// Append-only mission transitions. Outcome idempotency keys are globally unique.
+model TaskLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  taskId         String       @map("task_id") @db.Uuid
+  actorId        String?      @map("actor_id") @db.Uuid
+  event          TaskLogEvent
+  fromStatus     TaskStatus?  @map("from_status")
+  toStatus       TaskStatus   @map("to_status")
+  idempotencyKey String       @unique @map("idempotency_key")
+  evidenceKey    String?      @map("evidence_key")
+  note           String?
+  metadata       Json         @default("{}")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  task         Task         @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  actor        User?        @relation("TaskLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  honestyLogs  HonestyLog[]
+  xpLogs       XpLog[]
+
+  @@index([taskId, createdAt])
+  @@index([actorId])
+  @@map("task_logs")
+}
+
+/// Permanent append-only score ledger. Corrections add compensating rows; never rewrite history.
+model HonestyLog {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  taskLogId    String?       @map("task_log_id") @db.Uuid
+  delta        Int
+  balanceAfter Int           @map("balance_after")
+  reason       HonestyReason
+  eventKey     String        @unique @map("event_key")
+  actorId      String?       @map("actor_id") @db.Uuid
+  policyVersion String       @map("policy_version")
+  reversalOfId String?       @map("reversal_of") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User         @relation("HonestyOwner", fields: [userId], references: [id], onDelete: Restrict)
+  taskLog    TaskLog?     @relation(fields: [taskLogId], references: [id], onDelete: Restrict)
+  actor      User?        @relation("HonestyActor", fields: [actorId], references: [id], onDelete: SetNull)
+  reversalOf HonestyLog?  @relation("HonestyReversals", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversals  HonestyLog[] @relation("HonestyReversals")
+  payments   Payment[]
+  reports    Report[]
+
+  @@index([userId, createdAt])
+  @@index([taskLogId])
+  @@index([actorId])
+  @@map("honesty_logs")
+}
+
+/// CHECK: current_days >= 0 AND longest_days >= current_days.
+model Streak {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  currentDays     Int       @default(0) @map("current_days")
+  longestDays     Int       @default(0) @map("longest_days")
+  lastEligibleDate DateTime? @map("last_eligible_date") @db.Date
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("streaks")
+}
+
+/// Rank is assigned only at finalization; NULL ranks do not conflict in PostgreSQL.
+model WeeklyLeaderboard {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  weekStart      DateTime  @map("week_start") @db.Date
+  score          Decimal   @default(0) @db.Decimal(12, 2)
+  acceptedCount  Int       @default(0) @map("accepted_count")
+  completedCount Int       @default(0) @map("completed_count")
+  focusMinutes   Int       @default(0) @map("focus_minutes")
+  weeklyXp       BigInt    @default(0) @map("weekly_xp")
+  rank           Int?      @db.SmallInt
+  finalizedAt    DateTime? @map("finalized_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, weekStart])
+  // The migration enforces a partial unique rank index for finalized rows.
+  @@index([weekStart, rank])
+  @@index([weekStart, score(sort: Desc)])
+  @@map("weekly_leaderboard")
+}
+
+/// Immutable annual top-ten archive. CHECK: rank BETWEEN 1 AND 10.
+model YearlyHallOfFame {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  year        Int
+  rank        Int      @db.SmallInt
+  badgeCount  Int      @map("badge_count")
+  rankOneCount Int     @default(0) @map("rank_one_count")
+  finalizedAt DateTime @map("finalized_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([year, userId])
+  @@unique([year, rank])
+  @@index([userId, year])
+  @@map("yearly_hall_of_fame")
+}
+
+/// CHECK: weekly placement badges have placement_rank 1..10; achievements use NULL.
+model Badge {
+  id            String    @id @default(uuid()) @db.Uuid
+  code          String    @unique
+  name          String
+  description   String
+  artworkKey    String?   @map("artwork_key")
+  kind          BadgeKind
+  placementRank Int?      @map("placement_rank") @db.SmallInt
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  users UserBadge[]
+
+  @@unique([kind, placementRank])
+  @@map("badges")
+}
+
+/// For placement awards, enforce one non-NULL (user_id, week_start) award per week.
+model UserBadge {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  badgeId   String    @map("badge_id") @db.Uuid
+  earnedAt  DateTime  @map("earned_at") @db.Timestamptz(6)
+  weekStart DateTime? @map("week_start") @db.Date
+  awardKey  String    @unique @map("award_key")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Restrict)
+
+  // The migration enforces the documented partial weekly-award uniqueness.
+  @@index([userId, weekStart])
+  @@index([userId, earnedAt])
+  @@index([badgeId])
+  @@map("user_badges")
+}
+
+model XpLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  taskLogId String?  @map("task_log_id") @db.Uuid
+  delta     Int
+  reason    String
+  eventKey  String   @unique @map("event_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  taskLog TaskLog? @relation(fields: [taskLogId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([taskLogId])
+  @@map("xp_logs")
+}
+
+/// Migration SQL: partial unique index on user_id WHERE status IN ('ACTIVE','PAUSED').
+/// Elapsed time and transitions must be bounded and checked by the server.
+model FocusSession {
+  id               String            @id @default(uuid()) @db.Uuid
+  userId           String            @map("user_id") @db.Uuid
+  taskId           String?           @map("task_id") @db.Uuid
+  mode             FocusMode
+  status           FocusStatus       @default(ACTIVE)
+  plannedMinutes   Int               @map("planned_minutes")
+  startedAt        DateTime          @map("started_at") @db.Timestamptz(6)
+  endedAt          DateTime?         @map("ended_at") @db.Timestamptz(6)
+  activeSeconds    Int               @default(0) @map("active_seconds")
+  segmentStartedAt DateTime?         @map("segment_started_at") @db.Timestamptz(6)
+  verification     FocusVerification @default(SELF_REPORTED)
+  localDate        DateTime          @map("local_date") @db.Date
+  timezoneSnapshot String            @map("timezone_snapshot")
+  weekStart        DateTime          @map("week_start") @db.Date
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([userId, status])
+  @@index([taskId])
+  @@map("focus_sessions")
+}
+
+model Post {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  body      String
+  mediaKeys Json           @default("[]") @map("media_keys")
+  visibility PostVisibility @default(PUBLIC)
+  status    ContentStatus  @default(PUBLISHED)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  comments Comment[]
+  likes    Like[]
+  reports  Report[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("posts")
+}
+
+/// CHECK in migration SQL: a parent comment must belong to the same post.
+model Comment {
+  id        String        @id @default(uuid()) @db.Uuid
+  postId    String        @map("post_id") @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  parentId  String?       @map("parent_id") @db.Uuid
+  body      String
+  status    ContentStatus @default(PUBLISHED)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Restrict)
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([postId, createdAt])
+  @@index([userId])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+  @@map("likes")
+}
+
+/// CHECK: follower_id <> following_id.
+model Follower {
+  id          String   @id @default(uuid()) @db.Uuid
+  followerId  String   @map("follower_id") @db.Uuid
+  followingId String   @map("following_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  follower  User @relation("FollowerSource", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowerTarget", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+  @@map("followers")
+}
+
+/// CHECK: ends_at > starts_at. Rules contain display rules, not ranking relationships.
+model Challenge {
+  id          String          @id @default(uuid()) @db.Uuid
+  creatorId   String?         @map("creator_id") @db.Uuid
+  title       String
+  description String
+  category    String?
+  rules       Json
+  startsAt    DateTime        @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime        @map("ends_at") @db.Timestamptz(6)
+  status      ChallengeStatus @default(DRAFT)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator User?             @relation("ChallengeCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  members ChallengeMember[]
+
+  @@index([status, startsAt])
+  @@index([creatorId])
+  @@map("challenges")
+}
+
+/// CHECK: progress BETWEEN 0 AND 100.
+model ChallengeMember {
+  id          String                @id @default(uuid()) @db.Uuid
+  challengeId String                @map("challenge_id") @db.Uuid
+  userId      String                @map("user_id") @db.Uuid
+  status      ChallengeMemberStatus @default(JOINED)
+  progress    Decimal               @default(0) @db.Decimal(5, 2)
+  completedAt DateTime?             @map("completed_at") @db.Timestamptz(6)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@index([userId, status])
+  @@map("challenge_members")
+}
+
+model Notification {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  type           NotificationType
+  title          String
+  body           String
+  href           String?
+  payload        Json             @default("{}")
+  readAt         DateTime?        @map("read_at") @db.Timestamptz(6)
+  deliveryStatus DeliveryStatus   @default(PENDING) @map("delivery_status")
+  eventKey       String           @unique @map("event_key")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+/// Provider state is authoritative; this table stores reconciled references, never card data.
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @map("user_id") @db.Uuid
+  stripeSubscriptionId String             @unique @map("stripe_subscription_id")
+  planCode             String             @map("plan_code")
+  status               SubscriptionStatus
+  periodEnd            DateTime?          @map("period_end") @db.Timestamptz(6)
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+/// CHECK: penalty rows use amount_minor=300 and currency='USD' when that policy is enabled.
+/// Pending review and explicit authorization are prerequisites; no card data is stored.
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  honestyLogId   String?       @map("honesty_log_id") @db.Uuid
+  type           PaymentType
+  status         PaymentStatus @default(PENDING_REVIEW)
+  amountMinor    Int           @map("amount_minor")
+  currency       String        @db.Char(3)
+  eventKey       String        @unique @map("event_key")
+  stripeIntentId String?       @unique @map("stripe_intent_id")
+  consentVersion String?       @map("consent_version")
+  eligibleAfter  DateTime?     @map("eligible_after") @db.Timestamptz(6)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  honestyLog HonestyLog? @relation(fields: [honestyLogId], references: [id], onDelete: Restrict)
+  reports    Report[]
+
+  @@index([userId, createdAt])
+  @@index([honestyLogId])
+  @@map("payments")
+}
+
+/// Stores only necessary report data. Deterministic fallback reports use model='RULES_BASED_V1'.
+model AiReport {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  periodStart DateTime       @map("period_start") @db.Date
+  periodEnd   DateTime       @map("period_end") @db.Date
+  kind        AiReportKind
+  status      AiReportStatus @default(QUEUED)
+  model       String?
+  report      Json?
+  errorCode   String?        @map("error_code")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, periodStart, periodEnd, kind])
+  @@index([userId, status])
+  @@map("ai_reports")
+}
+
+/// CHECK: exactly one target (user, post, task, honesty log or payment) is non-NULL.
+model Report {
+  id           String       @id @default(uuid()) @db.Uuid
+  reporterId   String       @map("reporter_id") @db.Uuid
+  targetUserId String?      @map("target_user_id") @db.Uuid
+  postId       String?      @map("post_id") @db.Uuid
+  taskId       String?      @map("task_id") @db.Uuid
+  honestyLogId String?      @map("honesty_log_id") @db.Uuid
+  paymentId    String?      @map("payment_id") @db.Uuid
+  reason       String
+  status       ReportStatus @default(OPEN)
+  reviewerId   String?      @map("reviewer_id") @db.Uuid
+  resolution   String?
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reporter   User        @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  targetUser User?       @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  post       Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  task       Task?       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  honestyLog HonestyLog? @relation(fields: [honestyLogId], references: [id], onDelete: Restrict)
+  payment    Payment?    @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  reviewer   User?       @relation("ReportReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([reporterId])
+  @@index([targetUserId])
+  @@index([reviewerId])
+  @@map("reports")
+}
+
+/// Append-only audit records. details must be redacted and never contain secrets.
+model AdminLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  requestId  String   @map("request_id")
+  details    Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("admin_logs")
+}
+
+/// Versioned policy/feature flags, including the financial penalty kill switch.
+model AppSetting {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  version   Int      @default(1)
+  updatedById String? @map("updated_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById])
+  @@map("app_settings")
+}

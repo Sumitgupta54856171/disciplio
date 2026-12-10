@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "vultr": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Vultr",
+      "options": {
+        "baseURL": "https://api.vultrinference.com/v1",
+        "apiKey": "{env:VULTR_API_KEY}"
+      },
+      "models": { "kimi-k3.1-pro": {} }
+    }
+  }
+}

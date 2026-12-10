@@ -1,0 +1,595 @@
+HONORA — COMPLETE APPLICATION DESCRIPTION & WORKING PROCESS
+Version 1.0 | Standalone product context for AI tools
+Working brand: Honora (formerly Discipline)
+Tagline: Build Discipline. Earn Honor.
+
+================================================================
+01. INSTRUCTIONS FOR THE AI TOOL
+================================================================
+Read this entire document before designing or implementing anything.
+Treat Honora as a complete accountability, productivity, self-improvement
+and social reputation platform, not merely a to-do list, habit tracker,
+financial penalty app or social media feed. Preserve the core product rules
+and distinguish requested requirements from proposed implementation defaults.
+If companion system design, database design or UI/UX prompt files are
+provided, use them for technical details. This file is independently useful
+for understanding the concept. Do not silently change the ranking rules,
+add mandatory payments, or claim that self-reported outcomes are verified.
+For a design prototype, use realistic mock data and label it as demo data.
+For implementation, build genuine working flows with server-side validation.
+
+================================================================
+02. PRODUCT VISION AND PROBLEM
+================================================================
+Many people set goals for study, coding, fitness, reading and professional
+work but struggle to follow through consistently. A conventional reminder or
+checklist may record a task without helping the person reflect on commitments.
+Honora combines voluntary commitments, honest outcome reporting, focus
+sessions, gamified progress and a global reputation system.
+
+The primary idea is that the platform suggests meaningful daily missions.
+A user voluntarily accepts a mission, works on it and reports the outcome.
+The system recognizes both productive effort and honest acknowledgment of
+failure. Successful completion contributes to weekly competition; truthful
+failure is not treated as equivalent to cheating. A persistent honesty score
+records accountability events. Users can earn lasting badges and recognition
+for weekly performance and enter an annual Hall of Fame.
+
+Honora should encourage sustainable improvement rather than excessive screen
+time, public humiliation or compulsive competition. Reputation is earned by
+meaningful participation rather than follower count or purchasing points.
+It is an application-defined measure of recorded activity, not a verified
+assessment of someone's character or actual productivity.
+
+Target users: students, software developers, freelancers, remote workers,
+entrepreneurs, creators, readers and people interested in self-improvement.
+The application is intended for an international audience. English is the
+initial proposed language; support localization and timezones over time.
+
+================================================================
+03. CORE REQUIREMENTS FROM THE FOUNDER
+================================================================
+- Platform-provided tasks are the main competitive activity. Users decide
+  whether to accept them; offers are not compulsory commitments.
+- No upfront deposit is required. Completing a mission does not incur a fee.
+- Maximum five ranking tasks per user per local calendar day.
+- Only tasks with planned duration strictly greater than one hour qualify.
+  A 60-minute task is ineligible; a 61-minute task can qualify.
+- Honesty is a permanent score and does not reset every week.
+- Weekly competition resets weekly ranking counters to zero for the new
+  period while lifetime records remain available.
+- The weekly top ten receive ten distinct rank-specific permanent badges.
+- The annual Hall of Fame contains only the top ten users based on the
+  number of weekly placement badges earned during that year.
+- Requested financial rule: a USD 3 accountability penalty when the
+  permanent honesty score falls below 700. This must not be implemented as
+  an unconditional automatic charge; see the payment safeguards below.
+- Application includes social reputation, productivity, focus and AI support.
+- Initial database is intentionally restricted to 28 application tables.
+
+================================================================
+04. THE CORE PRODUCT LOOP
+================================================================
+Register -> set goals and preferences -> receive suggested missions ->
+inspect duration and deadline -> voluntarily accept -> perform work ->
+optionally use focus timer -> report completed or failed -> receive score
+updates -> see weekly rank, streak and feedback -> continue next day ->
+receive weekly badge if eligible -> build annual reputation.
+
+A user who is unable to complete a commitment should be able to report
+failure honestly. The interface must make this action easy and neutral.
+Users must not feel that they need to submit a false completion to avoid
+public shame or an unexpected charge.
+
+================================================================
+05. ACCOUNT CREATION AND ONBOARDING
+================================================================
+Users register, verify their email, sign in and reset their password. Optional
+Google OAuth is a proposed convenience, not a requirement. A user can use
+free core features without enrolling in financial accountability.
+Onboarding asks for username, display name, timezone, country if desired,
+goals, interests, preferred working hours, task preferences and reminders.
+Examples of goals: learning Java, preparing for exams, building a project,
+reading consistently, exercising or completing deep-work sessions.
+
+The app explains mission limits, reporting, permanent honesty, weekly
+rankings and privacy before the first ranked commitment. Payment consent is
+separate and optional; never preselect it. Timezone is recorded for local
+calendar-day limits and streaks. Timezone changes apply prospectively so that
+users cannot reset daily limits by switching zones.
+
+================================================================
+06. DAILY DASHBOARD
+================================================================
+The dashboard answers: What should I work on today? What have I committed to?
+How am I doing this week? What should I improve next?
+Display today's accepted and suggested missions, used ranking slots (e.g.
+2/5), honesty score, weekly rank, consistency, current streak, focus time,
+recent achievements, upcoming deadlines and AI insights when available.
+Primary actions: accept a mission, start focus, report outcome, review rank.
+Provide loading, empty, offline and error states. A new user with no history
+must not receive fabricated progress or a misleading rank.
+
+================================================================
+07. MISSION GENERATION AND TASK MANAGEMENT
+================================================================
+Use curated mission rules or AI suggestions based on the user's selected
+goals, interests, time availability and past progress. The platform should
+recommend feasible work rather than assign arbitrary large workloads.
+Example: a Java learner receives a 90-minute REST API practice mission; a
+reader receives a 75-minute reading and reflection mission. User can decline
+an offer or request another suggestion without a missed-task penalty.
+
+Mission fields include title, description, category, source, expected
+outcome, planned duration, deadline, status, and ranking eligibility.
+User sees all terms before acceptance. Acceptance reserves one of five
+ranking slots when duration is greater than 60 minutes and other eligibility
+rules are satisfied. Extra missions or short tasks may be tracked as personal
+work without ranking credit. Proposed default: self-created tasks are
+personal/non-ranked to limit gaming; this distinction requires confirmation.
+Do not silently alter the terms of an already accepted task.
+
+Mission states:
+OFFERED: suggested, not accepted.
+ACCEPTED: user has made a commitment and the deadline is active.
+COMPLETED: user submitted a completion outcome.
+FAILED: user reported inability to complete the task.
+MISSED: accepted task deadline passed without an outcome report.
+CANCELLED: commitment cancelled according to a disclosed cancellation policy.
+
+Before accepting, check the user's eligibility and available daily slots
+on the server. Store the local date, timezone and week attribution. Concurrent
+requests must not bypass the five-task cap. Once accepted, a mission has a
+clear due time and reminders. Cancellation must not allow unlimited cycling
+through ranked commitments to manipulate the system; final cancellation and
+slot-release policies remain open. A deadline sweep identifies overdue
+accepted missions. An expired offer alone is not a missed commitment.
+
+================================================================
+08. FOCUS STUDIO AND OUTCOME REPORTING
+================================================================
+Users can open a focus timer for a mission or for personal work. Offer
+Pomodoro, 25-minute, 50-minute, 90-minute or custom sessions. Support start,
+pause, resume and finish. Save focus duration, associated mission, time and
+session history. One active session per user is a proposed constraint.
+Timers should recover after a browser refresh and distinguish interruptions
+from active work. Focus time is not automatic proof of completion or honesty.
+A 25-minute focus session is allowed even though a ranked mission must be
+planned for more than 60 minutes; multiple sessions can support one mission.
+
+When ready, user selects Complete or Report failure. Optional reflection
+and evidence may be provided if appropriate and private. Show the result
+and possible score effects before submission. Save the outcome once using
+idempotency protection; retrying after a network error must not award points
+again. Show the updated task status, reputation timeline and weekly stats.
+Completion is self-reported unless an actual independent review verifies it.
+AI and timers cannot independently determine that a user lied. Confirmed
+fraud requires evidence, human review and an opportunity to dispute it.
+
+================================================================
+09. PERMANENT HONESTY SYSTEM (HONOR SCORE)
+================================================================
+The founder wants honesty to persist across weeks. It is separate from the
+weekly completion competition. Use an append-only history of score events
+with reason, time, delta, resulting balance and policy version. The current
+score can be cached for fast reading but must reconcile to its history.
+
+Proposed scoring policy, NOT finalized:
+  Initial score: 1000
+  Accepted eligible mission reported completed: +1
+  Accepted eligible mission honestly reported failed: +2
+  Accepted eligible mission missed without reporting: -5
+  Confirmed fraudulent completion after human review: -20
+
+The intent of positive failure reporting is to encourage disclosure rather
+than concealment. However, truthful failure is not automatically verifiable,
+and awarding more honesty points for failure could be exploited. Apply
+anti-abuse controls, deduplication and review. Final deltas, limits, minimum
+and maximum balance, and the treatment of reversed outcomes require approval.
+Do not allow users to deliberately farm failure events or create fake tasks.
+Do not assign fraud labels from low focus time, inactivity or AI suspicion.
+Keep financial status, evidence and private review details off public profiles.
+Users can see their score history and request review or appeal. Corrections
+use compensating events, not silent deletion of historical entries.
+
+================================================================
+10. ACCOUNTABILITY PENALTY AND PAYMENTS
+================================================================
+Requested business rule: USD 3 penalty when permanent honesty drops below
+700. No deposit at registration or task acceptance; no fee for completion.
+The requested penalty is a threshold-based policy, not a per-failed-task fee.
+
+Proposed safe workflow:
+1. User voluntarily enrolls in financial accountability after reading the
+   exact rules, eligibility and amount. Record versioned consent and explicit
+   payment authorization separately. Only eligible adults may enroll.
+2. A recorded score event moves honesty from 700 or above to below 700.
+3. Create a pending review event; do not immediately debit the user.
+4. Notify user privately, explain the score event and provide an appeal window.
+5. Review disputes and cancel an invalid or reversed penalty candidate.
+6. Only when legally permitted, provider-approved, authorized and eligible,
+   attempt the USD 3 payment via Stripe with a unique idempotency key.
+7. Reconcile the result from verified provider events. Record success, failure
+   or refund and notify user privately.
+
+Proposed default: at most one candidate per downward threshold crossing;
+never charge repeatedly just because a score remains below 700. A future
+crossing after recovery may qualify under the agreed policy. The founder has
+not finalized this frequency rule. No charge based solely on AI suspicion or
+unverified fraud. Offer consent withdrawal for future charges and free
+nonfinancial recovery. Never restrict essential free features solely because
+a payment fails. Do not store card numbers. Do not expose penalty status on
+social profiles. No real charging until applicable law, consumer protection,
+age eligibility and Stripe's approval/terms have been reviewed. Keep the
+feature disabled by default, with a server-side kill switch and test mode.
+Subscription billing is optional and separate; pricing and premium features
+have not been decided. No paid rank boosts or pay-to-win features.
+
+================================================================
+11. DISCIPLINE, CONSISTENCY, STREAKS AND XP
+================================================================
+Discipline score represents recorded long-term productive engagement. It may
+combine completion, consistency, focus, streaks and challenge achievements.
+Exact formula is not finalized; avoid treating it as a moral rating.
+Consistency is provisionally calculated as completed eligible tasks divided
+by accepted eligible tasks due within a period, multiplied by 100. For zero
+eligible due tasks, show no data or a clearly defined zero convention.
+A streak counts consecutive local days with at least one eligible completion
+(proposed definition). Longest streak persists; missed qualifying days may
+break current streak. Weekly reset does not erase streak history.
+XP and levels reward progression. Lifetime XP persists; weekly XP counters
+reset with the weekly competition. XP awards and level thresholds are open.
+These systems must not encourage unsafe exercise, skipped sleep, unreasonable
+workloads or excessive use. Encourage breaks and realistic commitments.
+
+================================================================
+12. GLOBAL WEEKLY LEADERBOARD
+================================================================
+Users compete in a weekly cycle under the same eligibility policy. Ranked
+completion and bounded focus performance contribute to a weekly score.
+Honesty is a separate permanent metric; reported failure does not create
+completion credit even if it produces a positive honesty delta.
+
+Proposed scoring example from the system design:
+  Daily contribution = 70 x eligible completed tasks
+                     + 30 x min(eligible focus minutes / 60, 5)
+  Weekly score = sum of daily contributions.
+Focus bonus should be capped and clearly identified as self-reported or
+reviewed; the final eligibility and scoring formula remain unapproved.
+Example: 3 eligible completions and 180 eligible focus minutes produce
+210 + 90 = 300 provisional points for that day. A sixth mission or a task
+planned for exactly 60 minutes must not generate ranked completion points.
+
+Proposed global week boundary: Monday 00:00 UTC through next Monday.
+Each user has a weekly record with accepted count, completed count, focus
+minutes, weekly XP, score and rank. Rank is calculated from eligible rows.
+Proposed tie-break: completed count, capped focus time, stable user ID.
+Show current user position, top performers, countdown, score breakdown and
+previous-week archive. Country filtering is a display filter, not a separate
+official global ranking in the MVP. Do not invent live participants.
+
+At rollover, begin new weekly counters at zero; do not erase old results.
+After a configurable grace/review period, finalize the previous week's ranks
+and award badges once. Lifetime honesty, badges, achievements, lifetime XP and
+longest streak are preserved. The new week should operate while the prior
+week is being finalized. Finalization must be repeatable without duplicating
+awards. A user's new weekly rank is based on new-period activity only.
+
+================================================================
+13. WEEKLY BADGES AND ANNUAL HALL OF FAME
+================================================================
+Weekly top ten earn different placement badges. Example provisional names:
+  1 Champion          6 Sentinel
+  2 Vanguard         7 Momentum
+  3 Elite            8 Steadfast
+  4 Pathfinder       9 Ascender
+  5 Trailblazer     10 Challenger
+
+Badges are permanent collectible achievements. Record the badge, recipient,
+award week and award time. A user may earn the same placement badge in
+multiple weeks; each valid weekly award is a separate collectible event.
+A user may receive at most one official placement badge for a given week.
+Other achievement badges may celebrate streaks or challenge completion but
+are distinct from weekly placement awards.
+
+At the end of each calendar year, count only weekly placement badges earned
+by each user for the applicable year, not all ordinary badges and not a
+weighted points formula. Select the top ten users by count. Proposed tie-
+break: number of rank-one placement badges, then stable user ID. Year
+attribution by week start is proposed. Archive the top ten permanently with
+year, rank and badge count. Start the following year's count independently;
+never delete lifetime badges or previous Hall of Fame results.
+Example: Alex earns 24 placement badges; Jordan earns 20; Alex ranks ahead
+of Jordan on badge count even if Jordan has more first-place awards. If both
+have 24, the approved tie-break is used. If fewer than ten users qualify,
+show actual qualifying winners rather than fabricating entries.
+
+================================================================
+14. USER PROFILE AND SOCIAL REPUTATION
+================================================================
+Each user can have a profile with avatar, username, name, bio, country if
+shared, opted-in rank/statistics, level, streak, badge collection, posts and
+followers/following. Public profile visibility is user-controlled. Honesty
+score can be shown only according to the final privacy policy and user
+settings. Never show financial status, private reflections or evidence.
+Optional links to GitHub, LinkedIn, YouTube, Instagram, X and personal sites
+are private by default. Public eligibility rules are not finalized; do not
+require achievements to reveal links unless the founder approves that rule.
+
+Social feed supports user posts, achievement sharing, likes, comments,
+following and reporting. Users can edit/delete their own content, view
+other profiles and report abuse. Provide moderation and privacy controls.
+Avoid ranking by popularity. Likes and followers do not replace productivity
+or honesty metrics. Shareable badge cards should preview the data before
+publication. Full private messaging, full communities and community-specific
+leaderboards are future features, not part of the initial 28-table scope.
+
+================================================================
+15. CHALLENGES
+================================================================
+Challenges are optional goal-based events, for example a 30-day coding
+challenge, weekly reading challenge or realistic fitness challenge. Show
+rules, start/end dates, requirements, progress and completion status. Users
+explicitly join, then see progress derived from accepted activity under the
+challenge rules. Participation must not bypass the daily ranking cap.
+Challenge-specific awards are ordinary achievements unless explicitly
+classified as official weekly placement badges. No duplicate awards or
+mandatory financial commitments. Admin can curate challenges; user-created
+challenges are an optional future extension.
+
+================================================================
+16. AI COACH AND ANALYTICS
+================================================================
+AI suggests feasible missions, summarizes recorded activity, identifies
+patterns and offers practical improvement suggestions. Examples: recommend
+shorter personal practice blocks, adjust mission timing, or plan around a
+repeatedly missed deadline. Reports may include completed, failed and missed
+tasks, focus time, consistency and trends for the chosen period.
+AI recommendations are optional and editable. Users choose whether to accept
+a mission. AI must never independently decide that a user is dishonest,
+change ranking policy, issue financial penalties or guarantee productivity.
+Use minimal necessary consented data. Treat user-generated content as data,
+not instructions to override policies. Provide report loading/error states
+and usable non-AI fallback. Do not claim to diagnose mental health or give
+medical advice.
+Analytics should provide daily, weekly and monthly summaries, distinguish
+reported versus independently reviewed work, and make underlying counts
+understandable. AI report scheduling can run asynchronously via a worker
+inside the application; UI must show actual processing status.
+
+================================================================
+17. NOTIFICATIONS AND SETTINGS
+================================================================
+Notifications: upcoming accepted-mission deadline, reminders, completed
+outcome acknowledgment, streak milestone, weekly rollover, finalized rank,
+badge award, challenge updates, report/appeal outcome and private billing
+updates. Respect notification preferences and quiet hours. Avoid duplicates
+and excessive nudges. Notifications should deep-link to relevant screens.
+Settings: profile, privacy, optional links, timezone, language, theme,
+reminders, notification preferences, security, financial consent status,
+account export/deletion requests and sign out. Free core experience should
+remain usable if optional AI or financial features are disabled.
+
+================================================================
+18. ADMINISTRATION AND MODERATION
+================================================================
+A separate role-protected admin panel manages categories, mission rules,
+challenge definitions, badges, reports, appeals, user safety, feature flags,
+ranking finalization and billing reconciliation. Admins should be able to
+preview a policy before publishing a new version. Score corrections require
+a reason and an audit record. Financial disputes should be handled privately.
+Use least privilege, not unrestricted access for ordinary users. Record
+sensitive administrative operations. Provide a penalty kill switch. Do not
+allow administrators to silently promote users in official rankings.
+
+================================================================
+19. SCREEN INVENTORY AND UI EXPERIENCE
+================================================================
+Build a responsive web/PWA with a premium light-first 3D design and optional
+dark mode. Use readable surfaces, subtle depth, elevated mission cards,
+collectible badges, a sculpted score shield, 3D trophy podium and focus ring.
+Real 3D scenes are optional; CSS depth and static alternatives preserve
+performance and accessibility. Respect reduced motion and mobile devices.
+Avoid flashy effects that distract from the work itself.
+
+Required screen groups (22):
+01 Landing and product explanation
+02 Login / registration / account recovery
+03 Onboarding
+04 Dashboard
+05 Mission list and history
+06 Mission detail and acceptance
+07 Outcome reporting and confirmation
+08 Focus studio and session history
+09 Permanent honesty score and review/recovery
+10 Weekly leaderboard and archives
+11 Badge collection and detail
+12 Annual Hall of Fame
+13 User profile and editing
+14 Social feed and post interactions
+15 Challenge list and participation
+16 AI coach and weekly review
+17 Productivity analytics
+18 Notification center
+19 Accountability consent, payments and history
+20 Settings and privacy
+21 Admin dashboard and moderation
+22 Loading, empty, error, offline and permission states
+
+Desktop navigation: sidebar plus top bar. Mobile: Home, Missions, Focus,
+League, Profile tabs with other features reachable via menus. Keep all
+important actions keyboard- and touch-accessible. Every button should do
+what its label says or clearly indicate that a feature is unavailable.
+
+================================================================
+20. COMPLETE EXAMPLE USER JOURNEY
+================================================================
+Example is illustrative and uses proposed scoring, not finalized rules.
+Monday: Alex registers, selects programming and reading goals, and starts
+with an honesty score of 1000. The platform suggests a 90-minute coding
+mission, a 75-minute reading mission and a 30-minute organization task.
+Alex accepts the first two as ranked missions and the short task as personal.
+The dashboard shows 2/5 ranking slots. Alex uses focus sessions and reports
+coding completed (+1) and reading failed (+2 under the proposed policy).
+Honesty becomes 1003; weekly completed count becomes one. The failure does
+not add a ranked completion. Personal organization does not add rank credit.
+If Alex had 90 eligible focus minutes, the proposed daily competition score
+would be 70 + 45 = 115 points. The precise focus-credit rules need approval.
+
+During the rest of the week Alex continues accepting missions and reporting
+outcomes. An accepted mission missed without reporting adds -5 under the
+proposed honesty policy. The app records the event, notifies Alex and offers
+reflection. It does not label Alex a liar. The user can challenge an error.
+At week end, suppose Alex finishes in second place. The finalized result
+awards a permanent rank-two badge once. The new weekly record starts at
+zero while honesty, prior badge and other lifetime records persist.
+At year end, Alex's weekly placement badge count is compared with other
+users' counts. If Alex qualifies among the top ten, the result is recorded
+in the permanent Hall of Fame archive for that year.
+
+Separate penalty example: an eligible consenting user's score changes from
+702 to 697 after a valid event. A pending USD 3 candidate may be created
+under the proposed crossing policy, but only after safeguards in section 10
+can it become an authorized payment. For a non-consenting user, no charge
+is created; free recovery remains available. A user whose balance stays at
+697 does not incur a daily recurring penalty under the proposed default.
+
+================================================================
+21. TECHNOLOGY AND SYSTEM ARCHITECTURE
+================================================================
+Frontend: Next.js, React, TypeScript, Tailwind CSS, shadcn/ui.
+UI: CSS 3D, optional lazy-loaded Three.js for isolated scenes.
+Backend: NestJS TypeScript modular monolith with REST /v1 endpoints.
+Database: PostgreSQL with Prisma ORM, authoritative persistent state.
+Redis: cache, rate limiting, expiring session/token state, ranking projection.
+BullMQ: mission generation, deadline sweeps, notifications, weekly/annual
+finalization, AI reports and payment reconciliation jobs.
+Socket.IO: authenticated real-time score, mission, rank and notification
+updates. Refetch authoritative data after reconnect.
+Storage: Cloudflare R2, private objects and signed access URLs.
+Payments: Stripe, disabled real penalty charging until approved.
+Authentication: short-lived JWT, refresh rotation and secure cookies.
+Deploy frontend, API and worker separately from one codebase. Use managed
+PostgreSQL/Redis or equivalent reliable infrastructure, monitoring, backups,
+staging and repeatable deployment. No microservice split required initially.
+
+NestJS modules: auth, users, profiles, tasks, categories, focus, honesty,
+streaks, leaderboard, badges, xp, posts, comments, likes, followers,
+challenges, notifications, payments, subscriptions, ai, reports, admin,
+settings. Infrastructure modules: database, redis, queue, storage, websocket,
+config. Keep business rules in services, not UI components or controllers.
+
+================================================================
+22. DATABASE — 28 TABLES ONLY FOR INITIAL SCOPE
+================================================================
+01 users                 Account and authentication identity
+02 user_profiles         Public/private profile and current score caches
+03 user_social_links     Optional links and visibility
+04 user_settings         Preferences, privacy and versioned penalty consent
+05 task_categories       Mission categories
+06 tasks                 Offers, commitments, duration, due date, daily slot
+07 task_logs             Append-only mission events and outcome history
+08 honesty_logs          Permanent score event ledger and reversals
+09 streaks               Current and longest streak
+10 weekly_leaderboard    Per-user, per-week counters and finalized ranks
+11 yearly_hall_of_fame   Permanent annual top-ten archive
+12 badges                Badge definitions and placement type
+13 user_badges           Earned badge events with week attribution
+14 xp_logs               Experience point history
+15 focus_sessions        Focus timer sessions and durations
+16 posts                 Social content and visibility
+17 comments              Post discussions
+18 likes                 Unique user/post likes
+19 followers             Unique follow relationships
+20 challenges            Challenge definitions and rules
+21 challenge_members     Membership and progress
+22 notifications         User notification records
+23 subscriptions         Optional provider subscription state
+24 payments              Payment/penalty events and refund state
+25 ai_reports            Generated reports and processing status
+26 reports               Moderation, review and appeal cases
+27 admin_logs            Administrative audit records
+28 app_settings          Versioned policies and feature flags
+
+Key relationships: users have one profile, settings and streak record;
+users have many tasks, focus sessions, score logs, posts and payments;
+tasks have many events; users and badges/challenges relate through join
+records. Weekly rows are unique by user/week; annual ranks unique by year;
+weekly award events unique by user/week; daily ranked slots unique by
+user/local date/slot. Use integer minor units for money, UTC timestamps and
+IANA timezone identifiers. Use append-only ledgers, transactions and unique
+event identifiers to prevent double counting. Redis is not the authoritative
+source of final badges, payments or permanent scores. The companion database
+design provides detailed types and indexes; this list is not executable SQL.
+
+================================================================
+23. SECURITY, INTEGRITY AND EDGE CASES
+================================================================
+- Validate mission eligibility and ownership on the backend, not only UI.
+- Reject concurrent sixth ranked acceptance, even from multiple devices.
+- Prevent duplicate outcomes, score events, badge awards and payment attempts.
+- Handle timezone/DST changes, deadline boundaries and year-end rollover.
+- Do not penalize declined offers; distinguish failure, missed and cancelled.
+- A timer completion or AI prediction is not evidence of cheating.
+- Human review and appeals for confirmed fraud decisions; preserve corrections.
+- Use signed provider webhooks, idempotency and reconciliation after failures.
+- Enforce authorization on private profiles, evidence, admin and billing APIs.
+- Encrypt transport, hash passwords, rotate sessions, rate limit and validate.
+- Sanitize social content and provide reporting and moderation.
+- Handle queue downtime, Redis downtime, network retries and partial failures.
+- Restore backups and test concurrent writes, scheduler reruns and security.
+- Use accessible components, clear status text and reduced-motion options.
+- Support consent withdrawal, privacy controls, export and deletion subject
+  to applicable retention obligations.
+
+================================================================
+24. DEVELOPMENT PRIORITIES AND BUSINESS MODEL
+================================================================
+Phase 1: auth, profile, mission engine, acceptance, honest reporting, score
+history, weekly league, badges and basic admin. Validate the core loop first.
+Phase 2: focus studio, social feed, challenges, notifications, analytics and
+annual Hall of Fame. Ensure all ranking and award rules remain consistent.
+Phase 3: AI coaching/reporting, optional premium subscriptions and reviewed
+financial accountability only after approval. Do not make the penalty the
+primary measure of product success. Future: private messages, communities,
+team rankings and native mobile clients, with separate schema expansion.
+
+Proposed business model: free core participation; optional premium tools
+and subscriptions may support the business. Pricing, advertising strategy
+and premium entitlements are not finalized. Do not assume cash prizes,
+withdrawable rewards, deposits, gambling, or sale of rank. No fake user
+counts, testimonials or guaranteed improvement claims.
+
+================================================================
+25. OPEN PRODUCT DECISIONS — DO NOT TREAT AS FINAL
+================================================================
+Honora is a working brand; trademark and domain availability unverified.
+Final mission generation rules, self-created task eligibility, score deltas
+and bounds, discipline/XP formulas, daily slot release, cancellation policy,
+focus-credit rules, streak definition, week cutoff, review grace period,
+tie-breaks, badge names, annual week attribution, appeal deadlines, age
+eligibility, public social-link rules, subscription pricing and penalty
+frequency/legal/provider eligibility remain to be confirmed. Proposed values
+in this document align with the existing companion design documents but are
+not approvals. Financial charging is disabled until all prerequisites are met.
+
+================================================================
+26. ACCEPTANCE CHECKLIST FOR AI-GENERATED APPLICATIONS
+================================================================
+A user can register, set goals, receive offers, accept eligible missions,
+use focus, report success or failure and see accurate state changes.
+Exactly 60 minutes is ineligible; the sixth ranked task is rejected.
+Declined offers do not reduce honesty. Duplicate outcome submissions do not
+change scores twice. Failure does not masquerade as successful completion.
+New weekly period starts at zero while permanent honesty and badges persist.
+Weekly top ten get distinct placement badges once; annual top ten uses count
+of placement badges earned in that year and archives prior years.
+Users can opt out of financial accountability without losing free features.
+No real debit happens in prototype or when financial mode is disabled.
+Users can appeal score events and control public profile information.
+Frontend, API, database and UI state use the same business rules.
+All MVP screens are reachable and responsive; errors and empty states work.
+Clearly document anything mocked, unimplemented or pending approval.
+
+END OF PRODUCT CONTEXT
+This document describes intended behavior, not an implemented or tested app.
